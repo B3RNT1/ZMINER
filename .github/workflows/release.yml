@@ -1,0 +1,71 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK
+        run: |
+          export ANDROID_HOME="$HOME/android-sdk"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          mkdir -p "$ANDROID_HOME"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmd.zip
+          unzip -q /tmp/cmd.zip -d /tmp
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          mv /tmp/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" \
+            "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Build XMRig for Android
+        run: |
+          chmod +x scripts/build-xmrig-android.sh scripts/verify-apk.sh
+          ./scripts/build-xmrig-android.sh
+
+      - name: Decode release keystore
+        env:
+          ZMINER_KEYSTORE_BASE64: ${{ secrets.ZMINER_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "${ZMINER_KEYSTORE_BASE64}" ]; then
+            echo "ZMINER_KEYSTORE_BASE64 secret is required for a signed release." >&2
+            exit 1
+          fi
+          echo "$ZMINER_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/zminer-release.jks"
+          echo "ZMINER_KEYSTORE=$RUNNER_TEMP/zminer-release.jks" >> "$GITHUB_ENV"
+
+      - name: Unit tests and signed release APK
+        env:
+          ZMINER_KEYSTORE_PASSWORD: ${{ secrets.ZMINER_KEYSTORE_PASSWORD }}
+          ZMINER_KEY_ALIAS: ${{ secrets.ZMINER_KEY_ALIAS }}
+          ZMINER_KEY_PASSWORD: ${{ secrets.ZMINER_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "ZMINER-${GITHUB_REF_NAME}.apk"
+          ./scripts/verify-apk.sh "ZMINER-${GITHUB_REF_NAME}.apk" | tee SHA256SUMS.txt
+
+      - name: GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ZMINER-${{ github.ref_name }}.apk
+            SHA256SUMS.txt
+          generate_release_notes: true

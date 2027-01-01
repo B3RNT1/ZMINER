@@ -1,0 +1,1 @@
+One-tap RandomX mining on the ZKas Pool, with a transparent 0.5% app fee.

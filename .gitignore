@@ -1,0 +1,32 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+
+# Android
+captures/
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Native XMRig build products (rebuild from source)
+app/src/main/jniLibs/**/*.so
+native/work/
+native/out/
+
+# Release signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+# Public debug-only keystore so CI debug APKs share one signature
+!keystore/zminer-debug.keystore
+
+# OS
+.DS_Store
+Thumbs.db

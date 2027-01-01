@@ -1,0 +1,85 @@
+package info.zkas.zminer
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+
+data class DeviceReadings(
+    val batteryPercent: Int,
+    val charging: Boolean,
+    val batteryTempC: Float?,
+    val cpuTempC: Float?,
+    val cpuTempSource: String,
+    val onWifi: Boolean,
+)
+
+data class SafetyDecision(
+    val allowed: Boolean,
+    val reason: String?,
+)
+
+object SafetyMonitor {
+    fun read(context: Context): DeviceReadings {
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val percent = if (level >= 0 && scale > 0) (level * 100) / scale else 0
+        val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        val tenths = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+        val batteryTemp = if (tenths != null && tenths != Int.MIN_VALUE) tenths / 10f else null
+        val cpu = ThermalZones.read(context)
+        return DeviceReadings(
+            batteryPercent = percent,
+            charging = charging,
+            batteryTempC = batteryTemp,
+            cpuTempC = cpu.celsius,
+            cpuTempSource = cpu.source,
+            onWifi = isOnWifi(context),
+        )
+    }
+
+    fun decide(prefs: MiningPrefs, readings: DeviceReadings): SafetyDecision {
+        return evaluate(
+            readings = readings,
+            minBatteryPercent = prefs.minBatteryPercent,
+            mineOnlyWhileCharging = prefs.mineOnlyWhileCharging,
+            mineOnlyOnWifi = prefs.mineOnlyOnWifi,
+        )
+    }
+
+    fun evaluate(
+        readings: DeviceReadings,
+        minBatteryPercent: Int,
+        mineOnlyWhileCharging: Boolean,
+        mineOnlyOnWifi: Boolean,
+    ): SafetyDecision {
+        if (mineOnlyWhileCharging && !readings.charging) {
+            return SafetyDecision(false, "Paused: mine only while charging")
+        }
+        if (!readings.charging && readings.batteryPercent < minBatteryPercent) {
+            return SafetyDecision(false, "Paused: battery ${readings.batteryPercent}% (minimum ${minBatteryPercent}%)")
+        }
+        if (mineOnlyOnWifi && !readings.onWifi) {
+            return SafetyDecision(false, "Paused: waiting for Wi-Fi")
+        }
+        return SafetyDecision(true, null)
+    }
+
+    fun formatTemps(readings: DeviceReadings): String {
+        val cpu = readings.cpuTempC?.let { "CPU ${"%.1f".format(java.util.Locale.US, it)} °C" }
+        val battery = readings.batteryTempC?.let { "Battery ${"%.1f".format(java.util.Locale.US, it)} °C" }
+        return listOfNotNull(cpu, battery).joinToString(" · ").ifBlank { "–" }
+    }
+
+    private fun isOnWifi(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    }
+}
