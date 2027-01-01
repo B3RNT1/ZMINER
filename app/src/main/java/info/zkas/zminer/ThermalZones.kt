@@ -37,32 +37,35 @@ object ThermalZones {
     )
 
     fun read(context: Context): CpuTempChoice {
-        val zones = markCpuZones(listZones())
+        val choice = chooseFromZones(listZones())
         val hardware = readHardwareProperties(context)
-        val cores = zones.filter { it.usedForCpu && it.celsius != null }
-        if (cores.isNotEmpty()) {
-            val avg = cores.map { it.celsius!! }.average().toFloat()
-            val names = cores.joinToString(", ") { it.type }
-            val label = if (cores.size == 1) {
-                cores.first().type
-            } else {
-                "avg of ${cores.size} CPU cores ($names)"
-            }
-            return CpuTempChoice(avg, label, zones, hardware)
-        }
-        val fallback = zones.filter { isCpuFallback(it.type) && it.celsius != null }
-        if (fallback.isNotEmpty()) {
-            val avg = fallback.map { it.celsius!! }.average().toFloat()
-            val names = fallback.joinToString(", ") { it.type }
-            val label = if (fallback.size == 1) fallback.first().type else "avg of $names"
-            return CpuTempChoice(avg, label, zones, hardware)
+        if (choice.celsius != null) {
+            return choice.copy(hardwareProperties = hardware)
         }
         val hpmTemps = hardwareCpuTemps(context)
         if (hpmTemps.isNotEmpty()) {
             val avg = hpmTemps.average().toFloat()
-            return CpuTempChoice(avg, "HardwarePropertiesManager CPU", zones, hardware)
+            return CpuTempChoice(avg, "HardwarePropertiesManager CPU", choice.zones, hardware)
         }
-        return CpuTempChoice(null, "no readable CPU core zones", zones, hardware)
+        return choice.copy(hardwareProperties = hardware)
+    }
+
+    fun chooseFromZones(zones: List<ThermalZone>): CpuTempChoice {
+        val marked = markCpuZones(zones)
+        val used = marked.filter { it.usedForCpu && it.celsius != null }
+        if (used.isNotEmpty()) {
+            val avg = used.map { it.celsius!! }.average().toFloat()
+            val names = used.joinToString(", ") { it.type }
+            val cores = used.all { isCpuCore(it.type) }
+            val label = when {
+                used.size == 1 && cores -> used.first().type
+                used.size == 1 -> used.first().type
+                cores -> "avg of ${used.size} CPU cores ($names)"
+                else -> "avg of $names"
+            }
+            return CpuTempChoice(avg, label, marked, "")
+        }
+        return CpuTempChoice(null, "no readable CPU core zones", marked, "")
     }
 
     fun listZones(
@@ -107,7 +110,16 @@ object ThermalZones {
     fun isCpuFallback(type: String): Boolean {
         val name = type.trim().lowercase(Locale.US)
         if (name.isEmpty() || isExcluded(name) || isCpuCore(name)) return false
-        return cpuFallback.matches(name) || (name.contains("cpu") && !name.contains("gpu"))
+        return cpuFallback.matches(name) ||
+            name.contains("cpu") ||
+            name.contains("soc") ||
+            name.contains("tsens") ||
+            name.contains("exynos")
+    }
+
+    fun isBatteryLike(type: String): Boolean {
+        val name = type.trim().lowercase(Locale.US)
+        return listOf("battery", "bms", "batt", "charger", "usb").any { name.contains(it) }
     }
 
     fun formatZoneLine(zone: ThermalZone): String {
@@ -127,7 +139,7 @@ object ThermalZones {
             "CPU temp used on the main screen: $cpu",
             "Source: ${choice.source}",
             "Linux thermal_zone temp is usually millidegrees Celsius (95000 = 95.0 °C). Values already in degrees stay as-is. Values between 200 and 1000 are treated as decidegrees.",
-            "The main-screen CPU temp is the average of readable CPU core zones when any exist. It is not the hottest GPU, modem, PMIC, or tsens zone.",
+            "The main-screen CPU temp is the average of readable CPU core zones when any exist. If none exist, it uses readable cpu, soc, or tsens zones, then the hottest remaining readable zone. The sensor name is always shown.",
             "HardwarePropertiesManager: ${choice.hardwareProperties}",
             "",
             "Readable and unreadable thermal zones:",
@@ -159,9 +171,24 @@ object ThermalZones {
     }
 
     fun markCpuZones(zones: List<ThermalZone>): List<ThermalZone> {
-        val cores = zones.filter { it.readable && it.celsius != null && isCpuCore(it.type) }
+        val readable = zones.filter { it.readable && it.celsius != null }
+        val cores = readable.filter { isCpuCore(it.type) }
         val usr = cores.filter { it.type.contains("usr", ignoreCase = true) }
-        val chosen = (if (usr.isNotEmpty()) usr else cores).map { it.path }.toSet()
+        val chosen = when {
+            usr.isNotEmpty() -> usr
+            cores.isNotEmpty() -> cores
+            else -> {
+                val fallback = readable.filter { isCpuFallback(it.type) }
+                if (fallback.isNotEmpty()) {
+                    fallback
+                } else {
+                    val hottest = readable
+                        .filter { !isBatteryLike(it.type) }
+                        .maxByOrNull { it.celsius!! }
+                    listOfNotNull(hottest)
+                }
+            }
+        }.map { it.path }.toSet()
         return zones.map { zone -> zone.copy(usedForCpu = zone.path in chosen) }
     }
 

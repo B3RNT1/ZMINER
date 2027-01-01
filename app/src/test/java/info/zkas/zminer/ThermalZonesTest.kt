@@ -31,7 +31,42 @@ class ThermalZonesTest {
         assertFalse(ThermalZones.isCpuCore("xo-therm"))
         assertFalse(ThermalZones.isCpuCore("soc"))
         assertTrue(ThermalZones.isCpuFallback("cpuss-0-usr"))
-        assertFalse(ThermalZones.isCpuFallback("tsens_tz_sensor0"))
+        assertTrue(ThermalZones.isCpuFallback("tsens_tz_sensor0"))
+        assertTrue(ThermalZones.isCpuFallback("soc"))
+        assertFalse(ThermalZones.isCpuFallback("gpuss-0-usr"))
+    }
+
+    @Test
+    fun samsungStyleZonesFallBackToLabeledSocOrTsens() {
+        val root = createTempDirectory("thermal").toFile()
+        try {
+            writeZone(root, 0, "tsens_tz_sensor0", "61000")
+            writeZone(root, 1, "tsens_tz_sensor1", "63000")
+            writeZone(root, 2, "gpuss-0-usr", "95000")
+            writeZone(root, 3, "battery", "38000")
+            val choice = ThermalZones.chooseFromZones(ThermalZones.listZones(listOf(root)))
+            assertEquals(62.0f, choice.celsius!!, 0.01f)
+            assertTrue(choice.source.contains("tsens_tz_sensor0"))
+            assertTrue(choice.source.contains("tsens_tz_sensor1"))
+            assertFalse(choice.source.contains("gpuss"))
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun hottestReadableZoneIsUsedWhenNoCpuSocOrTsensNameExists() {
+        val root = createTempDirectory("thermal").toFile()
+        try {
+            writeZone(root, 0, "quiet-therm", "41000")
+            writeZone(root, 1, "pa-therm", "47000")
+            writeZone(root, 2, "battery", "39000")
+            val choice = ThermalZones.chooseFromZones(ThermalZones.listZones(listOf(root)))
+            assertEquals(47.0f, choice.celsius!!, 0.01f)
+            assertEquals("pa-therm", choice.source)
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test

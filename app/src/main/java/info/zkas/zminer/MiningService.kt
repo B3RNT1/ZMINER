@@ -295,6 +295,7 @@ class MiningService : Service() {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
+            .setSubText(getString(R.string.app_name))
             .setSmallIcon(R.drawable.ic_stat_zminer)
             .setContentIntent(open)
             .setOngoing(true)
