@@ -150,6 +150,13 @@
                 android:text="–"
                 android:textColor="@color/text"
                 android:textSize="18sp" />
+            <TextView
+                android:id="@+id/cpuTempSource"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/cpu_temp_source_unknown"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
 
             <TextView
                 android:layout_width="match_parent"
@@ -245,6 +252,15 @@
             android:layout_height="wrap_content"
             android:text="@string/wifi_only"
             android:textColor="@color/text" />
+
+        <TextView
+            android:id="@+id/thermalLink"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:paddingTop="8dp"
+            android:text="@string/thermal_link"
+            android:textColor="@color/accent" />
 
         <TextView
             android:id="@+id/aboutLink"

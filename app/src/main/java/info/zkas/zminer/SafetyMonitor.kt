@@ -6,13 +6,13 @@ import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.BatteryManager
-import java.io.File
 
 data class DeviceReadings(
     val batteryPercent: Int,
     val charging: Boolean,
     val batteryTempC: Float?,
     val cpuTempC: Float?,
+    val cpuTempSource: String,
     val onWifi: Boolean,
 )
 
@@ -32,11 +32,13 @@ object SafetyMonitor {
             status == BatteryManager.BATTERY_STATUS_FULL
         val tenths = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
         val batteryTemp = if (tenths != null && tenths != Int.MIN_VALUE) tenths / 10f else null
+        val cpu = ThermalZones.read(context)
         return DeviceReadings(
             batteryPercent = percent,
             charging = charging,
             batteryTempC = batteryTemp,
-            cpuTempC = readCpuTempC(),
+            cpuTempC = cpu.celsius,
+            cpuTempSource = cpu.source,
             onWifi = isOnWifi(context),
         )
     }
@@ -79,31 +81,5 @@ object SafetyMonitor {
         val network = cm.activeNetwork ?: return false
         val caps = cm.getNetworkCapabilities(network) ?: return false
         return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-    }
-
-    private fun readCpuTempC(): Float? {
-        val roots = listOf(
-            File("/sys/class/thermal"),
-            File("/sys/devices/virtual/thermal"),
-        )
-        var best: Float? = null
-        for (root in roots) {
-            val zones = root.listFiles() ?: continue
-            for (zone in zones) {
-                val type = File(zone, "type").takeIf { it.canRead() }?.readText()?.trim()?.lowercase()
-                    ?: continue
-                if (type.contains("battery") || type.contains("bms")) continue
-                val looksLikeCpu = type.contains("cpu") || type.contains("soc") ||
-                    type.contains("tsens") || type.contains("cluster") || type == "xo-therm"
-                if (!looksLikeCpu) continue
-                val raw = File(zone, "temp").takeIf { it.canRead() }?.readText()?.trim()?.toFloatOrNull()
-                    ?: continue
-                val celsius = if (raw > 200f) raw / 1000f else raw
-                if (celsius in 1f..120f) {
-                    best = maxOf(best ?: celsius, celsius)
-                }
-            }
-        }
-        return best
     }
 }

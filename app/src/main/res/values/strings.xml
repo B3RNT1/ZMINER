@@ -16,7 +16,11 @@
     <string name="hashrate_label">Hashrate</string>
     <string name="shares_label">Accepted shares</string>
     <string name="cpu_temp_label">CPU temp</string>
+    <string name="cpu_temp_source_unknown">Sensor name unavailable</string>
     <string name="battery_temp_label">Battery temp</string>
+    <string name="thermal_link">Thermal zones</string>
+    <string name="thermal_title">Thermal zones</string>
+    <string name="thermal_refresh">Refresh now</string>
     <string name="pool_label">Pool balance</string>
     <string name="miner_log_label">Miner output</string>
     <string name="miner_log_idle">–</string>

@@ -8,6 +8,8 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -28,12 +30,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var hashrate: TextView
     private lateinit var shares: TextView
     private lateinit var cpuTemp: TextView
+    private lateinit var cpuTempSource: TextView
     private lateinit var batteryTemp: TextView
     private lateinit var poolBalance: TextView
     private lateinit var poolExtra: TextView
     private lateinit var minerLog: TextView
     private lateinit var feeLive: TextView
     private var uiRunning = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val tempRefresh = object : Runnable {
+        override fun run() {
+            render(MiningService.latest)
+            handler.postDelayed(this, 1000L)
+        }
+    }
 
     private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -52,6 +62,15 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.aboutLink).setOnClickListener {
             startActivity(Intent(this, AboutActivity::class.java))
         }
+        findViewById<TextView>(R.id.thermalLink).setOnClickListener {
+            startActivity(Intent(this, ThermalActivity::class.java))
+        }
+        cpuTemp.setOnClickListener {
+            startActivity(Intent(this, ThermalActivity::class.java))
+        }
+        cpuTempSource.setOnClickListener {
+            startActivity(Intent(this, ThermalActivity::class.java))
+        }
         if (!prefs.feeAcknowledged) showFeeDialog()
         requestNotificationPermission()
     }
@@ -65,9 +84,11 @@ class MainActivity : AppCompatActivity() {
             registerReceiver(stateReceiver, filter)
         }
         render(MiningService.latest)
+        handler.post(tempRefresh)
     }
 
     override fun onStop() {
+        handler.removeCallbacks(tempRefresh)
         unregisterReceiver(stateReceiver)
         persistForm()
         super.onStop()
@@ -82,6 +103,7 @@ class MainActivity : AppCompatActivity() {
         hashrate = findViewById(R.id.hashrate)
         shares = findViewById(R.id.shares)
         cpuTemp = findViewById(R.id.cpuTemp)
+        cpuTempSource = findViewById(R.id.cpuTempSource)
         batteryTemp = findViewById(R.id.batteryTemp)
         poolBalance = findViewById(R.id.poolBalance)
         poolExtra = findViewById(R.id.poolExtra)
@@ -176,8 +198,12 @@ class MainActivity : AppCompatActivity() {
         status.text = state.status
         hashrate.text = MiningService.formatHash(state.hashrate)
         shares.text = state.acceptedShares.toString()
-        cpuTemp.text = state.cpuTempC?.let { String.format("%.1f °C", it) } ?: "–"
-        batteryTemp.text = state.batteryTempC?.let { String.format("%.1f °C", it) } ?: "–"
+        val live = SafetyMonitor.read(this)
+        val cpu = live.cpuTempC ?: state.cpuTempC
+        val source = live.cpuTempSource.ifBlank { state.cpuTempSource }
+        cpuTemp.text = cpu?.let { String.format("%.1f °C", it) } ?: "–"
+        cpuTempSource.text = source.ifBlank { getString(R.string.cpu_temp_source_unknown) }
+        batteryTemp.text = (live.batteryTempC ?: state.batteryTempC)?.let { String.format("%.1f °C", it) } ?: "–"
         poolBalance.text = state.poolBalance
         poolExtra.text = listOf(state.poolHashrate, state.poolShares).filter { it != "–" }.joinToString(" · ").ifBlank { "–" }
         minerLog.text = state.minerLog.ifBlank { getString(R.string.miner_log_idle) }

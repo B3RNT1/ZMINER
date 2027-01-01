@@ -8,6 +8,7 @@ data class MiningState(
     val hashrate: Double = 0.0,
     val acceptedShares: Long = 0,
     val cpuTempC: Float? = null,
+    val cpuTempSource: String = "",
     val batteryTempC: Float? = null,
     val poolBalance: String = "–",
     val poolHashrate: String = "–",

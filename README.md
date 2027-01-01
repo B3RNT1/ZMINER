@@ -33,6 +33,7 @@ XMRig is built from upstream source with **XMRig's own donate level set to 0**. 
 
 - One main screen: payout address, optional rig name, big Start/Stop.
 - Live hashrate, accepted shares, CPU temperature, battery temperature, and pool balance/stats for the address. Hashrate and accepted shares come from XMRig's local HTTP API, with the miner log as a fallback if that poll fails. The main screen also shows the last miner output lines so a failed pool connection is visible. Temperature is shown for information only; mining does not pause for temperature.
+- CPU temperature is the average of readable CPU core thermal zones (`cpu-0-0-usr`, `cpu0`, `mtktscpu`, and similar). The sensor names are shown under the readout. The Thermal zones screen lists every visible `/sys/class/thermal/thermal_zone*` entry with its type, raw value, and Celsius conversion so it can be compared with apps such as DevCheck. GPU, modem, PMIC, battery, and unnamed `tsens_tz_sensor*` zones are listed there and are not used as the CPU temp. `HardwarePropertiesManager` is queried only as a fallback; ordinary apps usually cannot read it because it needs the privileged `DEVICE_POWER` permission.
 - Foreground service, persistent notification, and a wake lock so mining continues with the screen off.
 - Safety: thread count (default half the CPU threads), auto-pause below a battery level when not charging, optional mine-only-while-charging and only-on-Wi-Fi.
 - Pool: `xmr.zkas.info:3333`, user = address or `address.rigname`, password `x`.
@@ -138,6 +139,7 @@ They cover:
 - the default phone thread count
 - XMRig hashrate and accepted-share parsing from the HTTP summary and miner log
 - that accepted shares stay counted across XMRig restarts
+- CPU thermal-zone selection, millidegree conversion, and averaging of CPU core zones
 
 ## License
 

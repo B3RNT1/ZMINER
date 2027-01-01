@@ -13,6 +13,7 @@ class SafetyMonitorTest {
             charging = true,
             batteryTempC = 55.0f,
             cpuTempC = 95.0f,
+            cpuTempSource = "cpu-0-0-usr",
             onWifi = true,
         )
         val decision = SafetyMonitor.evaluate(
@@ -32,6 +33,7 @@ class SafetyMonitorTest {
             charging = false,
             batteryTempC = 30.0f,
             cpuTempC = 70.0f,
+            cpuTempSource = "cpu-0-0-usr",
             onWifi = true,
         )
         val decision = SafetyMonitor.evaluate(
