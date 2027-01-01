@@ -35,6 +35,12 @@ class MiningPrefs(context: Context) {
         get() = prefs.getBoolean(KEY_FEE_ACK, false)
         set(value) { prefs.edit().putBoolean(KEY_FEE_ACK, value).apply() }
 
+    var riskAcknowledged: Boolean
+        get() = prefs.getBoolean(KEY_RISK_ACK, false)
+        set(value) { prefs.edit().putBoolean(KEY_RISK_ACK, value).apply() }
+
+    fun disclosuresAccepted(): Boolean = feeAcknowledged && riskAcknowledged
+
     var miningElapsedMs: Long
         get() = prefs.getLong(KEY_ELAPSED, 0L)
         set(value) { prefs.edit().putLong(KEY_ELAPSED, value.coerceAtLeast(0L)).apply() }
@@ -51,6 +57,7 @@ class MiningPrefs(context: Context) {
         private const val KEY_CHARGING_ONLY = "charging_only"
         private const val KEY_WIFI_ONLY = "wifi_only"
         private const val KEY_FEE_ACK = "fee_ack"
+        private const val KEY_RISK_ACK = "risk_ack"
         private const val KEY_ELAPSED = "mining_elapsed_ms"
     }
 }

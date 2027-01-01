@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
         cpuTempSource.setOnClickListener {
             startActivity(Intent(this, ThermalActivity::class.java))
         }
-        if (!prefs.feeAcknowledged) showFeeDialog()
+        if (!prefs.disclosuresAccepted()) showAcceptDialog()
         requestNotificationPermission()
     }
 
@@ -174,8 +174,8 @@ class MainActivity : AppCompatActivity() {
             startStop.text = getString(R.string.start)
             return
         }
-        if (!prefs.feeAcknowledged) {
-            showFeeDialog()
+        if (!prefs.disclosuresAccepted()) {
+            showAcceptDialog()
             return
         }
         val result = AddressValidator.validate(prefs.payoutAddress)
@@ -227,22 +227,32 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFeeDialog() {
-        AlertDialog.Builder(this)
+    private fun showAcceptDialog() {
+        val view = layoutInflater.inflate(R.layout.dialog_accept, null)
+        view.findViewById<TextView>(R.id.acceptFees).text = getString(
+            R.string.fee_dialog_body,
+            FeeConfig.FEE_PERCENT_LABEL,
+            FeeConfig.POOL_FEE_PERCENT_LABEL,
+            FeeConfig.FEE_ADDRESS,
+        )
+        val check = view.findViewById<CheckBox>(R.id.acceptCheck)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(R.string.fee_dialog_title)
-            .setMessage(
-                getString(
-                    R.string.fee_dialog_body,
-                    FeeConfig.FEE_PERCENT_LABEL,
-                    FeeConfig.POOL_FEE_PERCENT_LABEL,
-                    FeeConfig.FEE_ADDRESS,
-                ),
-            )
+            .setView(view)
             .setCancelable(false)
             .setPositiveButton(R.string.fee_dialog_ack) { _, _ ->
                 prefs.feeAcknowledged = true
+                prefs.riskAcknowledged = true
             }
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            val accept = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            accept.isEnabled = check.isChecked
+            check.setOnCheckedChangeListener { _, checked ->
+                accept.isEnabled = checked
+            }
+        }
+        dialog.show()
     }
 
     private fun requestNotificationPermission() {

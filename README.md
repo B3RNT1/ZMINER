@@ -25,7 +25,15 @@ const val FEE_ADDRESS =
 
 If `FEE_ADDRESS` ever fails the same checksum check as a user payout address, the fee minute pauses. The app never mines the fee slice to an invalid address.
 
-On first launch you must acknowledge the fees before mining. The main screen always shows `App fee: 0.5%, always on` and says when the fee slice is running. About repeats the same facts.
+On first launch you must tick a box accepting the fees and the risk disclaimer before mining. The main screen always shows `App fee: 0.5%, always on` and says when the fee slice is running. About repeats the fees and the disclaimer.
+
+## Disclaimer
+
+Mining runs your CPU at full load for long periods. It makes phones hot, drains the battery, and can wear out or swell the battery or damage the device over time. There are no automatic temperature cutoffs. Watch the temperature readouts, use fewer threads, remove the case, and add airflow.
+
+Do not mine on a phone you depend on, and never leave a hot or swelling phone charging unattended. You use ZMINER at your own risk. It is provided as is with no warranty, as stated in GPL-3.0. The developer is not responsible for damage to devices or property, or for lost earnings or data. Mining may void your phone warranty.
+
+Pool payouts depend on the pool finding blocks and are not guaranteed. Check your local laws and taxes.
 
 XMRig is built from upstream source with **XMRig's own donate level set to 0**. The 0.5% above is the only app fee.
 

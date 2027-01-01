@@ -12,4 +12,6 @@ No trackers. Network use is limited to the pool and its stats API.
 
 Small pools find blocks rarely, so payouts come in lumps. Payouts are Mondays from $3.
 
+Mining runs the CPU at full load, heats the phone, and can wear or swell the battery. There are no automatic temperature cutoffs. You use ZMINER at your own risk. See the in-app disclaimer.
+
 Not available on Google Play. Verify the APK against a rebuild from source.
