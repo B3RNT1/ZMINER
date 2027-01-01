@@ -1,0 +1,15 @@
+ZMINER
+Copyright (C) 2027 ZMINER contributors
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This APK bundles XMRig, built from https://github.com/xmrig/xmrig
+XMRig is Copyright XMRig contributors and licensed under GPL-3.0.
+ZMINER sets XMRig's own donate level to 0 and implements a separate,
+disclosed 0.5% app fee in FeeConfig.kt and FeeScheduler.kt.
+
+libuv is used by XMRig and is licensed under the libuv license
+(MIT-like). See the libuv project for the full text.

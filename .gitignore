@@ -1,0 +1,29 @@
+# Gradle
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+.cxx/
+
+# Android
+captures/
+*.apk
+*.ap_
+*.aab
+*.dex
+
+# Native XMRig build products (rebuild from source)
+app/src/main/jniLibs/**/*.so
+native/work/
+native/out/
+
+# Signing material — never commit
+*.jks
+*.keystore
+keystore.properties
+
+# OS
+.DS_Store
+Thumbs.db

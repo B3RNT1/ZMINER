@@ -1,0 +1,14 @@
+package info.zkas.zminer
+
+data class MiningState(
+    val running: Boolean = false,
+    val paused: Boolean = false,
+    val feeSlice: Boolean = false,
+    val status: String = "Idle",
+    val hashrate: Double = 0.0,
+    val acceptedShares: Long = 0,
+    val tempC: Float? = null,
+    val poolBalance: String = "–",
+    val poolHashrate: String = "–",
+    val poolShares: String = "–",
+)

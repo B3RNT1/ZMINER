@@ -1,0 +1,96 @@
+package info.zkas.zminer
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.BatteryManager
+import java.io.File
+
+data class DeviceReadings(
+    val batteryPercent: Int,
+    val charging: Boolean,
+    val batteryTempC: Float?,
+    val cpuTempC: Float?,
+    val onWifi: Boolean,
+)
+
+data class SafetyDecision(
+    val allowed: Boolean,
+    val reason: String?,
+)
+
+object SafetyMonitor {
+    fun read(context: Context): DeviceReadings {
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val percent = if (level >= 0 && scale > 0) (level * 100) / scale else 0
+        val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
+            status == BatteryManager.BATTERY_STATUS_FULL
+        val tenths = battery?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)
+        val batteryTemp = if (tenths != null && tenths != Int.MIN_VALUE) tenths / 10f else null
+        return DeviceReadings(
+            batteryPercent = percent,
+            charging = charging,
+            batteryTempC = batteryTemp,
+            cpuTempC = readCpuTempC(),
+            onWifi = isOnWifi(context),
+        )
+    }
+
+    fun decide(prefs: MiningPrefs, readings: DeviceReadings): SafetyDecision {
+        val hottest = listOfNotNull(readings.cpuTempC, readings.batteryTempC).maxOrNull()
+        if (hottest != null && hottest >= prefs.tempLimitC) {
+            return SafetyDecision(false, "Paused: temperature ${"%.1f".format(hottest)}°C (limit ${prefs.tempLimitC.toInt()}°C)")
+        }
+        if (prefs.mineOnlyWhileCharging && !readings.charging) {
+            return SafetyDecision(false, "Paused: mine only while charging")
+        }
+        if (!readings.charging && readings.batteryPercent < prefs.minBatteryPercent) {
+            return SafetyDecision(false, "Paused: battery ${readings.batteryPercent}% (minimum ${prefs.minBatteryPercent}%)")
+        }
+        if (prefs.mineOnlyOnWifi && !readings.onWifi) {
+            return SafetyDecision(false, "Paused: waiting for Wi-Fi")
+        }
+        return SafetyDecision(true, null)
+    }
+
+    fun displayTempC(readings: DeviceReadings): Float? {
+        return readings.cpuTempC ?: readings.batteryTempC
+    }
+
+    private fun isOnWifi(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+    }
+
+    private fun readCpuTempC(): Float? {
+        val roots = listOf(
+            File("/sys/class/thermal"),
+            File("/sys/devices/virtual/thermal"),
+        )
+        var best: Float? = null
+        for (root in roots) {
+            val zones = root.listFiles() ?: continue
+            for (zone in zones) {
+                val type = File(zone, "type").takeIf { it.canRead() }?.readText()?.trim()?.lowercase()
+                    ?: continue
+                val looksLikeCpu = type.contains("cpu") || type.contains("soc") ||
+                    type.contains("tsens") || type.contains("cluster") || type == "xo-therm"
+                if (!looksLikeCpu) continue
+                val raw = File(zone, "temp").takeIf { it.canRead() }?.readText()?.trim()?.toFloatOrNull()
+                    ?: continue
+                val celsius = if (raw > 200f) raw / 1000f else raw
+                if (celsius in 1f..120f) {
+                    best = maxOf(best ?: celsius, celsius)
+                }
+            }
+        }
+        return best
+    }
+}

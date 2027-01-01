@@ -1,0 +1,15 @@
+ZMINER mines RandomX on the ZKas Pool from your phone. Paste a zkas: or Monero address, tap Start, and leave it running.
+
+A zkas: address is paid in shielded ZKAS. A Monero address is paid in XMR.
+
+Fees:
+* App fee: 0.5%, always on. Every 200 minutes of mining, 1 minute goes to the published fee address on the same pool.
+* Pool fee: 1%, charged by the ZKas Pool, separate from the app fee.
+
+The app shows hashrate, accepted shares, temperature, and pool balance. It pauses when the phone is too hot or the battery is low, and can mine only while charging or only on Wi-Fi.
+
+No trackers. Network use is limited to the pool and its stats API.
+
+Small pools find blocks rarely, so payouts come in lumps. Payouts are Mondays from $3.
+
+Not available on Google Play. Verify the APK against a rebuild from source.

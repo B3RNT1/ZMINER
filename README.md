@@ -1,2 +1,144 @@
 # ZMINER
-One-tap Android miner for the ZKas Pool. Your phone's CPU mines RandomX and gets paid in shielded ZKAS, or XMR if you use a Monero address. Open source with verifiable builds and a transparent 0.5% app fee that's always shown, never hidden.
+
+One-tap Android miner for the [ZKas Pool](https://mining-pool.zkas.info/#randomx) RandomX mode. Paste a payout address, tap Start, and the phone CPU mines `rx/0`. A `zkas:` address is paid in shielded ZKAS. A Monero address starting with `4` or `8` is paid in XMR.
+
+This replaces the long Termux setup people use today (install packages, clone XMRig, patch donate, compile, wake-lock, then run a long command line).
+
+ZMINER is **not** on Google Play. Play bans on-device mining. Install a signed APK from [GitHub Releases](https://github.com/B3RNT1/ZMINER/releases) and verify it.
+
+## Fees
+
+Two fees apply. Both are disclosed in the app.
+
+| Fee | Amount | Who takes it | How it works |
+| --- | --- | --- | --- |
+| App developer fee | **0.5%, always on** | ZMINER | Every 200 minutes of mining time, the app mines **1 minute** to `FEE_ADDRESS` on the same pool, then switches back to your address. Same idea as XMRig donate, written in plain code. There is no off switch. |
+| Pool fee | **1%** | ZKas Pool | Taken by the pool when it splits a found block. Separate from the app fee. |
+
+The fee address lives in one constant:
+
+```kotlin
+// app/src/main/java/info/zkas/zminer/FeeConfig.kt
+const val FEE_ADDRESS =
+    "zkas:p92lqwlnwc3ney0g29h04822frvcs2nx66c0kpmlqznfxyn8g22pn2x8pgxnxcnkpcnvdwqkj609497"
+```
+
+If `FEE_ADDRESS` ever fails the same checksum check as a user payout address, the fee minute pauses. The app never mines the fee slice to an invalid address.
+
+On first launch you must acknowledge the fees before mining. The main screen always shows `App fee: 0.5%, always on` and says when the fee slice is running. About repeats the same facts.
+
+XMRig is built from upstream source with **XMRig's own donate level set to 0**. The 0.5% above is the only app fee.
+
+## What the app does
+
+- One main screen: payout address, optional rig name, big Start/Stop.
+- Live hashrate, accepted shares, CPU/battery temperature, and pool balance/stats for the address.
+- Foreground service, persistent notification, and a wake lock so mining continues with the screen off.
+- Safety: thread count, auto-pause above a temperature limit (default 42°C), auto-pause below a battery level when not charging, optional mine-only-while-charging and only-on-Wi-Fi.
+- Pool: `xmr.zkas.info:3333`, user = address or `address.rigname`, password `x`.
+- Stats JSON: `https://mining-pool.zkas.info/xmr/api/miner?address=…` (and `/mode3/api/miner` for ZKAS balances).
+
+Payouts are Mondays from $3. **Small pools find blocks rarely, so payouts come in lumps.** Work between blocks is not lost; it counts until a block pays it.
+
+## Network
+
+The app talks only to:
+
+- the pool stratum at `xmr.zkas.info:3333`
+- the pool stats API at `mining-pool.zkas.info`
+
+No trackers, no analytics, no other network calls. XMRig's local HTTP API stays on `127.0.0.1`.
+
+## Get the APK
+
+1. Download the latest APK from [Releases](https://github.com/B3RNT1/ZMINER/releases).
+2. Verify it (see below).
+3. On the phone, allow installs from the browser or file manager you used, then open the APK.
+
+A debug APK is also produced by CI on every pull request.
+
+## Build from source
+
+Needs JDK 17+, Android SDK 35, NDK `27.2.12479018`, and CMake.
+
+```bash
+export ANDROID_HOME="$HOME/Android/Sdk"   # or your SDK path
+./scripts/setup-android-sdk.sh            # optional helper if the SDK is missing
+./scripts/build-xmrig-android.sh          # builds libxmrig.so for arm64-v8a and armeabi-v7a
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk`.
+
+Release signing reads these environment variables when they are set:
+
+- `ZMINER_KEYSTORE`
+- `ZMINER_KEYSTORE_PASSWORD`
+- `ZMINER_KEY_ALIAS`
+- `ZMINER_KEY_PASSWORD`
+
+```bash
+./gradlew assembleRelease
+```
+
+Never commit a keystore.
+
+### What the native build does
+
+`scripts/build-xmrig-android.sh`:
+
+1. Fetches libuv `v1.53.0` and XMRig `v6.27.0`.
+2. Sets `kDefaultDonateLevel` and `kMinimumDonateLevel` to `0` in `src/donate.h`.
+3. Cross-compiles with the NDK for `arm64-v8a` and `armeabi-v7a`.
+4. Installs each binary as `app/src/main/jniLibs/<abi>/libxmrig.so` so Android can execute it from `nativeLibraryDir`.
+
+## Verify an APK
+
+Transparency is the point. A closed fee-skimming miner APK burned people; this project is meant to be checked.
+
+1. Read `FeeConfig.kt` and `FeeScheduler.kt`. Confirm the fee is 1 minute every 200 minutes and that `FEE_ADDRESS` is the published address.
+2. Confirm `scripts/build-xmrig-android.sh` sets XMRig donate to 0.
+3. Rebuild from the same git tag on a clean machine with the pinned NDK.
+4. Compare:
+   - `sha256sum` of the release APK
+   - `apksigner verify --print-certs` (certificate fingerprint)
+   - the packaged `libxmrig.so` hashes for each ABI
+
+```bash
+./scripts/verify-apk.sh path/to/ZMINER.apk
+```
+
+Bit-for-bit APK reproducibility depends on the same JDK, SDK, NDK, and Gradle versions. CI pins those versions. If two independent rebuilds match, the published APK matches the source.
+
+## F-Droid
+
+The app is meant to be F-Droid friendly:
+
+- GPL-3.0, same as XMRig
+- no proprietary libraries
+- no trackers or analytics
+- network limited to the pool and its stats API
+- native miner built from upstream source in the tree's build script
+
+F-Droid metadata lives under `fastlane/metadata/android/`.
+
+## Unit tests
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+They cover:
+
+- fee scheduler timing, including that the fee is exactly 0.5%
+- `zkas:` and Monero address validation
+
+## License
+
+GPL-3.0-or-later. XMRig is GPL-3.0; this app bundles an XMRig binary built from that source.
+
+## Honest limits
+
+- Phone mining is slow next to a desktop. RandomX wants a lot of RAM; low-RAM phones fall back to XMRig light mode.
+- The pool is small, so blocks (and payouts) arrive in lumps.
+- Android may still kill background work if battery optimization is aggressive. The persistent notification and wake lock are there to keep mining alive; disable battery optimization for ZMINER if the phone still stops it.
