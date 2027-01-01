@@ -27,7 +27,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private lateinit var hashrate: TextView
     private lateinit var shares: TextView
-    private lateinit var temp: TextView
+    private lateinit var cpuTemp: TextView
+    private lateinit var batteryTemp: TextView
     private lateinit var poolBalance: TextView
     private lateinit var poolExtra: TextView
     private lateinit var feeLive: TextView
@@ -79,7 +80,8 @@ class MainActivity : AppCompatActivity() {
         status = findViewById(R.id.status)
         hashrate = findViewById(R.id.hashrate)
         shares = findViewById(R.id.shares)
-        temp = findViewById(R.id.temp)
+        cpuTemp = findViewById(R.id.cpuTemp)
+        batteryTemp = findViewById(R.id.batteryTemp)
         poolBalance = findViewById(R.id.poolBalance)
         poolExtra = findViewById(R.id.poolExtra)
         feeLive = findViewById(R.id.feeLive)
@@ -105,28 +107,54 @@ class MainActivity : AppCompatActivity() {
         val threadBar = findViewById<SeekBar>(R.id.threadBar)
         val threadLabel = findViewById<TextView>(R.id.threadLabel)
         threadBar.max = cores
-        threadBar.progress = prefs.threadCount.coerceIn(1, cores)
-        threadLabel.text = getString(R.string.threads_label, threadBar.progress)
+        threadBar.min = 1
+        threadBar.progress = PhoneThreads.clamp(prefs.threadCount, cores)
+        threadLabel.text = getString(R.string.threads_label, threadBar.progress, cores)
         threadBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val value = progress.coerceAtLeast(1)
-                prefs.threadCount = value
-                threadLabel.text = getString(R.string.threads_label, value)
+                val value = PhoneThreads.clamp(progress, cores)
+                if (fromUser) prefs.threadCount = value
+                threadLabel.text = getString(R.string.threads_label, value, cores)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        val tempBar = findViewById<SeekBar>(R.id.tempBar)
-        val tempLabel = findViewById<TextView>(R.id.tempLimitLabel)
-        tempBar.max = 20
-        tempBar.progress = (prefs.tempLimitC.toInt() - 35).coerceIn(0, 20)
-        tempLabel.text = getString(R.string.temp_limit_label, 35 + tempBar.progress)
-        tempBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+        val batteryTempBar = findViewById<SeekBar>(R.id.batteryTempBar)
+        val batteryTempLimitLabel = findViewById<TextView>(R.id.batteryTempLimitLabel)
+        val batterySpan = ThermalPolicy.MAX_BATTERY_PAUSE_C - ThermalPolicy.MIN_BATTERY_PAUSE_C
+        batteryTempBar.max = batterySpan
+        batteryTempBar.progress = (prefs.batteryTempLimitC.toInt() - ThermalPolicy.MIN_BATTERY_PAUSE_C)
+            .coerceIn(0, batterySpan)
+        batteryTempLimitLabel.text = getString(
+            R.string.battery_temp_limit_label,
+            ThermalPolicy.MIN_BATTERY_PAUSE_C + batteryTempBar.progress,
+        )
+        batteryTempBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val limit = 35 + progress
-                prefs.tempLimitC = limit.toFloat()
-                tempLabel.text = getString(R.string.temp_limit_label, limit)
+                val limit = ThermalPolicy.MIN_BATTERY_PAUSE_C + progress
+                if (fromUser) prefs.batteryTempLimitC = limit.toFloat()
+                batteryTempLimitLabel.text = getString(R.string.battery_temp_limit_label, limit)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+
+        val cpuTempBar = findViewById<SeekBar>(R.id.cpuTempBar)
+        val cpuTempLimitLabel = findViewById<TextView>(R.id.cpuTempLimitLabel)
+        val cpuSpan = ThermalPolicy.MAX_CPU_PAUSE_C - ThermalPolicy.MIN_CPU_PAUSE_C
+        cpuTempBar.max = cpuSpan
+        cpuTempBar.progress = (prefs.cpuTempLimitC.toInt() - ThermalPolicy.MIN_CPU_PAUSE_C)
+            .coerceIn(0, cpuSpan)
+        cpuTempLimitLabel.text = getString(
+            R.string.cpu_temp_limit_label,
+            ThermalPolicy.MIN_CPU_PAUSE_C + cpuTempBar.progress,
+        )
+        cpuTempBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                val limit = ThermalPolicy.MIN_CPU_PAUSE_C + progress
+                if (fromUser) prefs.cpuTempLimitC = limit.toFloat()
+                cpuTempLimitLabel.text = getString(R.string.cpu_temp_limit_label, limit)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
@@ -186,7 +214,8 @@ class MainActivity : AppCompatActivity() {
         status.text = state.status
         hashrate.text = MiningService.formatHash(state.hashrate)
         shares.text = state.acceptedShares.toString()
-        temp.text = state.tempC?.let { String.format("%.1f °C", it) } ?: "–"
+        cpuTemp.text = state.cpuTempC?.let { String.format("%.1f °C", it) } ?: "–"
+        batteryTemp.text = state.batteryTempC?.let { String.format("%.1f °C", it) } ?: "–"
         poolBalance.text = state.poolBalance
         poolExtra.text = listOf(state.poolHashrate, state.poolShares).filter { it != "–" }.joinToString(" · ").ifBlank { "–" }
         feeLive.text = if (state.feeSlice && state.running && !state.paused) {

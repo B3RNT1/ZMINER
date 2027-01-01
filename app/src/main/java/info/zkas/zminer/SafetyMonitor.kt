@@ -41,25 +41,52 @@ object SafetyMonitor {
         )
     }
 
-    fun decide(prefs: MiningPrefs, readings: DeviceReadings): SafetyDecision {
-        val hottest = listOfNotNull(readings.cpuTempC, readings.batteryTempC).maxOrNull()
-        if (hottest != null && hottest >= prefs.tempLimitC) {
-            return SafetyDecision(false, "Paused: temperature ${"%.1f".format(hottest)}°C (limit ${prefs.tempLimitC.toInt()}°C)")
+    fun decide(prefs: MiningPrefs, readings: DeviceReadings, thermal: ThermalLatch): SafetyDecision {
+        return evaluate(
+            readings = readings,
+            batteryLimitC = prefs.batteryTempLimitC,
+            cpuLimitC = prefs.cpuTempLimitC,
+            minBatteryPercent = prefs.minBatteryPercent,
+            mineOnlyWhileCharging = prefs.mineOnlyWhileCharging,
+            mineOnlyOnWifi = prefs.mineOnlyOnWifi,
+            thermal = thermal,
+        )
+    }
+
+    fun evaluate(
+        readings: DeviceReadings,
+        batteryLimitC: Float,
+        cpuLimitC: Float,
+        minBatteryPercent: Int,
+        mineOnlyWhileCharging: Boolean,
+        mineOnlyOnWifi: Boolean,
+        thermal: ThermalLatch,
+    ): SafetyDecision {
+        val thermalDecision = thermal.evaluate(
+            batteryTempC = readings.batteryTempC,
+            cpuTempC = readings.cpuTempC,
+            batteryLimitC = batteryLimitC,
+            cpuLimitC = cpuLimitC,
+        )
+        if (!thermalDecision.allowed) {
+            return SafetyDecision(false, thermalDecision.reason)
         }
-        if (prefs.mineOnlyWhileCharging && !readings.charging) {
+        if (mineOnlyWhileCharging && !readings.charging) {
             return SafetyDecision(false, "Paused: mine only while charging")
         }
-        if (!readings.charging && readings.batteryPercent < prefs.minBatteryPercent) {
-            return SafetyDecision(false, "Paused: battery ${readings.batteryPercent}% (minimum ${prefs.minBatteryPercent}%)")
+        if (!readings.charging && readings.batteryPercent < minBatteryPercent) {
+            return SafetyDecision(false, "Paused: battery ${readings.batteryPercent}% (minimum ${minBatteryPercent}%)")
         }
-        if (prefs.mineOnlyOnWifi && !readings.onWifi) {
+        if (mineOnlyOnWifi && !readings.onWifi) {
             return SafetyDecision(false, "Paused: waiting for Wi-Fi")
         }
         return SafetyDecision(true, null)
     }
 
-    fun displayTempC(readings: DeviceReadings): Float? {
-        return readings.cpuTempC ?: readings.batteryTempC
+    fun formatTemps(readings: DeviceReadings): String {
+        val cpu = readings.cpuTempC?.let { "CPU ${"%.1f".format(java.util.Locale.US, it)} °C" }
+        val battery = readings.batteryTempC?.let { "Battery ${"%.1f".format(java.util.Locale.US, it)} °C" }
+        return listOfNotNull(cpu, battery).joinToString(" · ").ifBlank { "–" }
     }
 
     private fun isOnWifi(context: Context): Boolean {
@@ -80,6 +107,7 @@ object SafetyMonitor {
             for (zone in zones) {
                 val type = File(zone, "type").takeIf { it.canRead() }?.readText()?.trim()?.lowercase()
                     ?: continue
+                if (type.contains("battery") || type.contains("bms")) continue
                 val looksLikeCpu = type.contains("cpu") || type.contains("soc") ||
                     type.contains("tsens") || type.contains("cluster") || type == "xo-therm"
                 if (!looksLikeCpu) continue

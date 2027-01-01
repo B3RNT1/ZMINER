@@ -19,9 +19,21 @@ class MiningPrefs(context: Context) {
         get() = prefs.getInt(KEY_THREADS, defaultThreads())
         set(value) { prefs.edit().putInt(KEY_THREADS, value.coerceAtLeast(1)).apply() }
 
-    var tempLimitC: Float
-        get() = prefs.getFloat(KEY_TEMP, 42f)
-        set(value) { prefs.edit().putFloat(KEY_TEMP, value).apply() }
+    var batteryTempLimitC: Float
+        get() = ThermalPolicy.clampBatteryLimit(
+            prefs.getFloat(KEY_BATTERY_TEMP, ThermalPolicy.DEFAULT_BATTERY_PAUSE_C),
+        )
+        set(value) {
+            prefs.edit().putFloat(KEY_BATTERY_TEMP, ThermalPolicy.clampBatteryLimit(value)).apply()
+        }
+
+    var cpuTempLimitC: Float
+        get() = ThermalPolicy.clampCpuLimit(
+            prefs.getFloat(KEY_CPU_TEMP, ThermalPolicy.DEFAULT_CPU_PAUSE_C),
+        )
+        set(value) {
+            prefs.edit().putFloat(KEY_CPU_TEMP, ThermalPolicy.clampCpuLimit(value)).apply()
+        }
 
     var minBatteryPercent: Int
         get() = prefs.getInt(KEY_MIN_BATTERY, 20)
@@ -44,15 +56,15 @@ class MiningPrefs(context: Context) {
         set(value) { prefs.edit().putLong(KEY_ELAPSED, value.coerceAtLeast(0L)).apply() }
 
     fun defaultThreads(): Int {
-        val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
-        return (cores / 2).coerceAtLeast(1)
+        return PhoneThreads.defaultCount(Runtime.getRuntime().availableProcessors())
     }
 
     companion object {
         private const val KEY_ADDRESS = "address"
         private const val KEY_RIG = "rig"
         private const val KEY_THREADS = "threads"
-        private const val KEY_TEMP = "temp_limit"
+        private const val KEY_BATTERY_TEMP = "battery_temp_limit"
+        private const val KEY_CPU_TEMP = "cpu_temp_limit"
         private const val KEY_MIN_BATTERY = "min_battery"
         private const val KEY_CHARGING_ONLY = "charging_only"
         private const val KEY_WIFI_ONLY = "wifi_only"

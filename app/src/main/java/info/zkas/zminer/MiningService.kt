@@ -23,6 +23,7 @@ class MiningService : Service() {
     private lateinit var xmrig: XmrigController
     private var wakeLock: PowerManager.WakeLock? = null
     private val mining = AtomicBoolean(false)
+    private val thermal = ThermalLatch()
     private var currentUser: String? = null
     private var lastTickMs: Long = 0L
     private var lastStatsMs: Long = 0L
@@ -61,6 +62,7 @@ class MiningService : Service() {
         if (mining.getAndSet(true)) return
         startInForeground(idleNotification("Starting…"))
         acquireWakeLock()
+        thermal.reset()
         lastTickMs = System.currentTimeMillis()
         tick = executor.scheduleAtFixedRate({ safeTick() }, 0, 1, TimeUnit.SECONDS)
     }
@@ -71,6 +73,7 @@ class MiningService : Service() {
         tick = null
         xmrig.stop()
         currentUser = null
+        thermal.reset()
         releaseWakeLock()
         publish(MiningState(status = "Stopped"))
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -88,7 +91,7 @@ class MiningService : Service() {
         if (!mining.get()) return
         val now = System.currentTimeMillis()
         val readings = SafetyMonitor.read(this)
-        val safety = SafetyMonitor.decide(prefs, readings)
+        val safety = SafetyMonitor.decide(prefs, readings, thermal)
         val feeSlice = FeeScheduler.isFeeSlice(prefs.miningElapsedMs)
         val address = prefs.payoutAddress
         val validated = AddressValidator.validate(address)
@@ -125,7 +128,10 @@ class MiningService : Service() {
         val rig = if (feeSlice) "fee" else prefs.rigName
         val user = AddressValidator.stratumUser(userAddress, rig)
         if (currentUser != user || !xmrig.isRunning) {
-            xmrig.start(user, prefs.threadCount)
+            xmrig.start(
+                user,
+                PhoneThreads.clamp(prefs.threadCount, Runtime.getRuntime().availableProcessors()),
+            )
             currentUser = user
         }
 
@@ -151,7 +157,8 @@ class MiningService : Service() {
             status = status,
             hashrate = snap.hashrate,
             acceptedShares = snap.acceptedShares,
-            tempC = SafetyMonitor.displayTempC(readings),
+            cpuTempC = readings.cpuTempC,
+            batteryTempC = readings.batteryTempC,
             poolBalance = lastPoolBalance,
             poolHashrate = lastPoolHashrate,
             poolShares = lastPoolShares,
@@ -165,13 +172,15 @@ class MiningService : Service() {
         if (xmrig.isRunning) xmrig.stop()
         currentUser = null
         lastTickMs = System.currentTimeMillis()
+        val readings = SafetyMonitor.read(this)
         publish(
             MiningState(
                 running = true,
                 paused = true,
                 feeSlice = FeeScheduler.isFeeSlice(prefs.miningElapsedMs),
                 status = reason,
-                tempC = SafetyMonitor.displayTempC(SafetyMonitor.read(this)),
+                cpuTempC = readings.cpuTempC,
+                batteryTempC = readings.batteryTempC,
                 poolBalance = lastPoolBalance,
                 poolHashrate = lastPoolHashrate,
                 poolShares = lastPoolShares,
@@ -197,7 +206,8 @@ class MiningService : Service() {
         paused = paused,
         feeSlice = feeSlice,
         status = status,
-        tempC = SafetyMonitor.displayTempC(readings),
+        cpuTempC = readings.cpuTempC,
+        batteryTempC = readings.batteryTempC,
         poolBalance = lastPoolBalance,
         poolHashrate = lastPoolHashrate,
         poolShares = lastPoolShares,

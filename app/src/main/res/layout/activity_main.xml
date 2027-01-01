@@ -141,10 +141,24 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/temp_label"
+                android:text="@string/cpu_temp_label"
                 android:textColor="@color/muted" />
             <TextView
-                android:id="@+id/temp"
+                android:id="@+id/cpuTemp"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="–"
+                android:textColor="@color/text"
+                android:textSize="18sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/battery_temp_label"
+                android:textColor="@color/muted" />
+            <TextView
+                android:id="@+id/batteryTemp"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="–"
@@ -193,14 +207,34 @@
             android:layout_height="wrap_content" />
 
         <TextView
-            android:id="@+id/tempLimitLabel"
+            android:id="@+id/batteryTempLimitLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:textColor="@color/text" />
         <SeekBar
-            android:id="@+id/tempBar"
+            android:id="@+id/batteryTempBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/cpuTempLimitLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/text" />
+        <SeekBar
+            android:id="@+id/cpuTempBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/thermal_hysteresis_help"
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
 
         <TextView
             android:id="@+id/batteryLabel"

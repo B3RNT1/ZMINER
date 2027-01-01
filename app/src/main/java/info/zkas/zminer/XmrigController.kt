@@ -33,10 +33,12 @@ class XmrigController(private val context: Context) {
         val config = File(workDir, "config.json")
         config.writeText(buildConfig(user, threads))
         val log = File(workDir, "xmrig.log")
+        val threadCount = threads.coerceAtLeast(1)
         process = ProcessBuilder(
             binary.absolutePath,
             "-c", config.absolutePath,
             "--donate-level=0",
+            "--threads=$threadCount",
             "--no-color",
         )
             .directory(workDir)
@@ -73,7 +75,8 @@ class XmrigController(private val context: Context) {
     }
 
     private fun buildConfig(user: String, threads: Int): String {
-        val hint = threads.coerceAtLeast(1)
+        val threadCount = threads.coerceAtLeast(1)
+        val rxThreads = List(threadCount) { -1 }.joinToString(", ")
         return """
             {
               "autosave": false,
@@ -86,7 +89,8 @@ class XmrigController(private val context: Context) {
               "cpu": {
                 "enabled": true,
                 "huge-pages": false,
-                "max-threads-hint": $hint
+                "max-threads-hint": 100,
+                "rx": [$rxThreads]
               },
               "randomx": { "mode": "auto", "1gb-pages": false },
               "opencl": { "enabled": false },
