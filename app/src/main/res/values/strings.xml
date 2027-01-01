@@ -18,6 +18,8 @@
     <string name="cpu_temp_label">CPU temp</string>
     <string name="battery_temp_label">Battery temp</string>
     <string name="pool_label">Pool balance</string>
+    <string name="miner_log_label">Miner output</string>
+    <string name="miner_log_idle">–</string>
     <string name="fee_live_on">Currently mining the app fee slice</string>
     <string name="fee_live_off">App fee slice is idle</string>
     <string name="settings_label">Safety</string>

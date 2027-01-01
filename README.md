@@ -32,7 +32,7 @@ XMRig is built from upstream source with **XMRig's own donate level set to 0**. 
 ## What the app does
 
 - One main screen: payout address, optional rig name, big Start/Stop.
-- Live hashrate, accepted shares, CPU temperature, battery temperature, and pool balance/stats for the address. Temperature is shown for information only; mining does not pause for temperature.
+- Live hashrate, accepted shares, CPU temperature, battery temperature, and pool balance/stats for the address. Hashrate and accepted shares come from XMRig's local HTTP API, with the miner log as a fallback if that poll fails. The main screen also shows the last miner output lines so a failed pool connection is visible. Temperature is shown for information only; mining does not pause for temperature.
 - Foreground service, persistent notification, and a wake lock so mining continues with the screen off.
 - Safety: thread count (default half the CPU threads), auto-pause below a battery level when not charging, optional mine-only-while-charging and only-on-Wi-Fi.
 - Pool: `xmr.zkas.info:3333`, user = address or `address.rigname`, password `x`.
@@ -136,6 +136,8 @@ They cover:
 - `zkas:` and Monero address validation
 - that mining does not pause for CPU or battery temperature
 - the default phone thread count
+- XMRig hashrate and accepted-share parsing from the HTTP summary and miner log
+- that accepted shares stay counted across XMRig restarts
 
 ## License
 

@@ -6,7 +6,7 @@ Fees:
 * App fee: 0.5%, always on. Every 200 minutes of mining, 1 minute goes to the published fee address on the same pool.
 * Pool fee: 1%, charged by the ZKas Pool, separate from the app fee.
 
-The app shows hashrate, accepted shares, CPU temperature, battery temperature, and pool balance. Temperature is informational. It pauses when the battery is low, and can mine only while charging or only on Wi-Fi.
+The app shows hashrate, accepted shares, CPU temperature, battery temperature, pool balance, and the last XMRig output lines. Temperature is informational. It pauses when the battery is low, and can mine only while charging or only on Wi-Fi.
 
 No trackers. Network use is limited to the pool and its stats API.
 

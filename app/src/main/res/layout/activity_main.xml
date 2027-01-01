@@ -185,6 +185,23 @@
                 android:text="–"
                 android:textColor="@color/muted"
                 android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/miner_log_label"
+                android:textColor="@color/muted" />
+            <TextView
+                android:id="@+id/minerLog"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:maxLines="4"
+                android:scrollHorizontally="false"
+                android:text="@string/miner_log_idle"
+                android:textColor="@color/text"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <TextView

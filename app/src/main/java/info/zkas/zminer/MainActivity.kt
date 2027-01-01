@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var batteryTemp: TextView
     private lateinit var poolBalance: TextView
     private lateinit var poolExtra: TextView
+    private lateinit var minerLog: TextView
     private lateinit var feeLive: TextView
     private var uiRunning = false
 
@@ -84,6 +85,7 @@ class MainActivity : AppCompatActivity() {
         batteryTemp = findViewById(R.id.batteryTemp)
         poolBalance = findViewById(R.id.poolBalance)
         poolExtra = findViewById(R.id.poolExtra)
+        minerLog = findViewById(R.id.minerLog)
         feeLive = findViewById(R.id.feeLive)
         address.setOnFocusChangeListener { _, _ -> updateAddressHint() }
         address.addTextChangedListener(SimpleWatcher { updateAddressHint() })
@@ -178,6 +180,7 @@ class MainActivity : AppCompatActivity() {
         batteryTemp.text = state.batteryTempC?.let { String.format("%.1f °C", it) } ?: "–"
         poolBalance.text = state.poolBalance
         poolExtra.text = listOf(state.poolHashrate, state.poolShares).filter { it != "–" }.joinToString(" · ").ifBlank { "–" }
+        minerLog.text = state.minerLog.ifBlank { getString(R.string.miner_log_idle) }
         feeLive.text = if (state.feeSlice && state.running && !state.paused) {
             getString(R.string.fee_live_on)
         } else {

@@ -29,6 +29,9 @@ class MiningService : Service() {
     private var lastPoolBalance = "–"
     private var lastPoolHashrate = "–"
     private var lastPoolShares = "–"
+    private var lastHashrate = 0.0
+    private var lastShares = 0L
+    private var lastMinerLog = ""
 
     override fun onCreate() {
         super.onCreate()
@@ -72,7 +75,10 @@ class MiningService : Service() {
         xmrig.stop()
         currentUser = null
         releaseWakeLock()
-        publish(MiningState(status = "Stopped"))
+        lastHashrate = 0.0
+        lastShares = 0L
+        lastMinerLog = xmrig.snapshot().lastOutput
+        publish(MiningState(status = "Stopped", minerLog = lastMinerLog))
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
@@ -137,6 +143,9 @@ class MiningService : Service() {
         lastTickMs = now
 
         val snap = xmrig.snapshot()
+        lastHashrate = snap.hashrate
+        lastShares = snap.acceptedShares
+        lastMinerLog = snap.lastOutput
         if (now - lastStatsMs > 15_000L) {
             refreshPoolStats(validated.address)
             lastStatsMs = now
@@ -159,6 +168,7 @@ class MiningService : Service() {
             poolBalance = lastPoolBalance,
             poolHashrate = lastPoolHashrate,
             poolShares = lastPoolShares,
+            minerLog = lastMinerLog,
         )
         publish(live)
         val rate = formatHash(snap.hashrate)
@@ -166,8 +176,16 @@ class MiningService : Service() {
     }
 
     private fun pauseMiner(reason: String) {
-        if (xmrig.isRunning) xmrig.stop()
+        if (xmrig.isRunning) {
+            val snap = xmrig.snapshot()
+            lastShares = snap.acceptedShares
+            lastMinerLog = snap.lastOutput
+            xmrig.pause()
+        } else {
+            lastMinerLog = xmrig.snapshot().lastOutput.ifBlank { lastMinerLog }
+        }
         currentUser = null
+        lastHashrate = 0.0
         lastTickMs = System.currentTimeMillis()
         val readings = SafetyMonitor.read(this)
         publish(
@@ -176,11 +194,14 @@ class MiningService : Service() {
                 paused = true,
                 feeSlice = FeeScheduler.isFeeSlice(prefs.miningElapsedMs),
                 status = reason,
+                hashrate = 0.0,
+                acceptedShares = lastShares,
                 cpuTempC = readings.cpuTempC,
                 batteryTempC = readings.batteryTempC,
                 poolBalance = lastPoolBalance,
                 poolHashrate = lastPoolHashrate,
                 poolShares = lastPoolShares,
+                minerLog = lastMinerLog,
             ),
         )
     }
@@ -203,11 +224,14 @@ class MiningService : Service() {
         paused = paused,
         feeSlice = feeSlice,
         status = status,
+        hashrate = lastHashrate,
+        acceptedShares = lastShares,
         cpuTempC = readings.cpuTempC,
         batteryTempC = readings.batteryTempC,
         poolBalance = lastPoolBalance,
         poolHashrate = lastPoolHashrate,
         poolShares = lastPoolShares,
+        minerLog = lastMinerLog,
     )
 
     private fun publish(state: MiningState) {

@@ -12,4 +12,5 @@ data class MiningState(
     val poolBalance: String = "–",
     val poolHashrate: String = "–",
     val poolShares: String = "–",
+    val minerLog: String = "",
 )
