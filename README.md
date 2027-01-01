@@ -1,5 +1,7 @@
 # $ZKAS MINER
 
+![ $ZKAS MINER logo](assets/zkas-miner-logo.png)
+
 One-tap Android miner for the [ZKas Pool](https://mining-pool.zkas.info/#randomx) RandomX mode. Paste a payout address, tap Start, and the phone CPU mines `rx/0`. A `zkas:` address is paid in shielded ZKAS. A Monero address starting with `4` or `8` is paid in XMR.
 
 This replaces the long Termux setup people use today (install packages, clone XMRig, patch donate, compile, wake-lock, then run a long command line).
