@@ -120,46 +120,6 @@ class MainActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
 
-        val batteryTempBar = findViewById<SeekBar>(R.id.batteryTempBar)
-        val batteryTempLimitLabel = findViewById<TextView>(R.id.batteryTempLimitLabel)
-        val batterySpan = ThermalPolicy.MAX_BATTERY_PAUSE_C - ThermalPolicy.MIN_BATTERY_PAUSE_C
-        batteryTempBar.max = batterySpan
-        batteryTempBar.progress = (prefs.batteryTempLimitC.toInt() - ThermalPolicy.MIN_BATTERY_PAUSE_C)
-            .coerceIn(0, batterySpan)
-        batteryTempLimitLabel.text = getString(
-            R.string.battery_temp_limit_label,
-            ThermalPolicy.MIN_BATTERY_PAUSE_C + batteryTempBar.progress,
-        )
-        batteryTempBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val limit = ThermalPolicy.MIN_BATTERY_PAUSE_C + progress
-                if (fromUser) prefs.batteryTempLimitC = limit.toFloat()
-                batteryTempLimitLabel.text = getString(R.string.battery_temp_limit_label, limit)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
-        val cpuTempBar = findViewById<SeekBar>(R.id.cpuTempBar)
-        val cpuTempLimitLabel = findViewById<TextView>(R.id.cpuTempLimitLabel)
-        val cpuSpan = ThermalPolicy.MAX_CPU_PAUSE_C - ThermalPolicy.MIN_CPU_PAUSE_C
-        cpuTempBar.max = cpuSpan
-        cpuTempBar.progress = (prefs.cpuTempLimitC.toInt() - ThermalPolicy.MIN_CPU_PAUSE_C)
-            .coerceIn(0, cpuSpan)
-        cpuTempLimitLabel.text = getString(
-            R.string.cpu_temp_limit_label,
-            ThermalPolicy.MIN_CPU_PAUSE_C + cpuTempBar.progress,
-        )
-        cpuTempBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                val limit = ThermalPolicy.MIN_CPU_PAUSE_C + progress
-                if (fromUser) prefs.cpuTempLimitC = limit.toFloat()
-                cpuTempLimitLabel.text = getString(R.string.cpu_temp_limit_label, limit)
-            }
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-        })
-
         val battBar = findViewById<SeekBar>(R.id.batteryBar)
         val battLabel = findViewById<TextView>(R.id.batteryLabel)
         battBar.max = 50

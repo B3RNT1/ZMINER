@@ -41,36 +41,21 @@ object SafetyMonitor {
         )
     }
 
-    fun decide(prefs: MiningPrefs, readings: DeviceReadings, thermal: ThermalLatch): SafetyDecision {
+    fun decide(prefs: MiningPrefs, readings: DeviceReadings): SafetyDecision {
         return evaluate(
             readings = readings,
-            batteryLimitC = prefs.batteryTempLimitC,
-            cpuLimitC = prefs.cpuTempLimitC,
             minBatteryPercent = prefs.minBatteryPercent,
             mineOnlyWhileCharging = prefs.mineOnlyWhileCharging,
             mineOnlyOnWifi = prefs.mineOnlyOnWifi,
-            thermal = thermal,
         )
     }
 
     fun evaluate(
         readings: DeviceReadings,
-        batteryLimitC: Float,
-        cpuLimitC: Float,
         minBatteryPercent: Int,
         mineOnlyWhileCharging: Boolean,
         mineOnlyOnWifi: Boolean,
-        thermal: ThermalLatch,
     ): SafetyDecision {
-        val thermalDecision = thermal.evaluate(
-            batteryTempC = readings.batteryTempC,
-            cpuTempC = readings.cpuTempC,
-            batteryLimitC = batteryLimitC,
-            cpuLimitC = cpuLimitC,
-        )
-        if (!thermalDecision.allowed) {
-            return SafetyDecision(false, thermalDecision.reason)
-        }
         if (mineOnlyWhileCharging && !readings.charging) {
             return SafetyDecision(false, "Paused: mine only while charging")
         }

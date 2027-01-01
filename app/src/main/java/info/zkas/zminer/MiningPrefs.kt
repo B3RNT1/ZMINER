@@ -19,22 +19,6 @@ class MiningPrefs(context: Context) {
         get() = prefs.getInt(KEY_THREADS, defaultThreads())
         set(value) { prefs.edit().putInt(KEY_THREADS, value.coerceAtLeast(1)).apply() }
 
-    var batteryTempLimitC: Float
-        get() = ThermalPolicy.clampBatteryLimit(
-            prefs.getFloat(KEY_BATTERY_TEMP, ThermalPolicy.DEFAULT_BATTERY_PAUSE_C),
-        )
-        set(value) {
-            prefs.edit().putFloat(KEY_BATTERY_TEMP, ThermalPolicy.clampBatteryLimit(value)).apply()
-        }
-
-    var cpuTempLimitC: Float
-        get() = ThermalPolicy.clampCpuLimit(
-            prefs.getFloat(KEY_CPU_TEMP, ThermalPolicy.DEFAULT_CPU_PAUSE_C),
-        )
-        set(value) {
-            prefs.edit().putFloat(KEY_CPU_TEMP, ThermalPolicy.clampCpuLimit(value)).apply()
-        }
-
     var minBatteryPercent: Int
         get() = prefs.getInt(KEY_MIN_BATTERY, 20)
         set(value) { prefs.edit().putInt(KEY_MIN_BATTERY, value.coerceIn(0, 100)).apply() }
@@ -63,8 +47,6 @@ class MiningPrefs(context: Context) {
         private const val KEY_ADDRESS = "address"
         private const val KEY_RIG = "rig"
         private const val KEY_THREADS = "threads"
-        private const val KEY_BATTERY_TEMP = "battery_temp_limit"
-        private const val KEY_CPU_TEMP = "cpu_temp_limit"
         private const val KEY_MIN_BATTERY = "min_battery"
         private const val KEY_CHARGING_ONLY = "charging_only"
         private const val KEY_WIFI_ONLY = "wifi_only"

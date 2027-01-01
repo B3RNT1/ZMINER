@@ -4,7 +4,7 @@ package info.zkas.zminer
  * Transparent 0.5% fee schedule.
  *
  * Mining time is counted only while XMRig is actually hashing. Pauses
- * (thermal, battery, Wi-Fi, user Stop) do not advance the cycle.
+ * (battery, Wi-Fi, user Stop) do not advance the cycle.
  *
  * Cycle length: 200 minutes.
  * Fee slice: the first 1 minute of every cycle.

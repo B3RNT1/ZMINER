@@ -32,9 +32,9 @@ XMRig is built from upstream source with **XMRig's own donate level set to 0**. 
 ## What the app does
 
 - One main screen: payout address, optional rig name, big Start/Stop.
-- Live hashrate, accepted shares, CPU temperature, battery temperature, and pool balance/stats for the address.
+- Live hashrate, accepted shares, CPU temperature, battery temperature, and pool balance/stats for the address. Temperature is shown for information only; mining does not pause for temperature.
 - Foreground service, persistent notification, and a wake lock so mining continues with the screen off.
-- Safety: thread count (default half the CPU threads), auto-pause if battery temperature is above 45°C (adjustable 40–50°C), auto-pause if CPU temperature is above 80°C (adjustable 70–90°C), resume after cooling 3°C below the limit, auto-pause below a battery level when not charging, optional mine-only-while-charging and only-on-Wi-Fi. CPU/SoC sensors commonly read 60–80°C while hashing, so they are not compared against the battery limit.
+- Safety: thread count (default half the CPU threads), auto-pause below a battery level when not charging, optional mine-only-while-charging and only-on-Wi-Fi.
 - Pool: `xmr.zkas.info:3333`, user = address or `address.rigname`, password `x`.
 - Stats JSON: `https://mining-pool.zkas.info/xmr/api/miner?address=…` (and `/mode3/api/miner` for ZKAS balances).
 
@@ -134,7 +134,8 @@ They cover:
 
 - fee scheduler timing, including that the fee is exactly 0.5%
 - `zkas:` and Monero address validation
-- battery vs CPU thermal pause, hysteresis resume, and the default phone thread count
+- that mining does not pause for CPU or battery temperature
+- the default phone thread count
 
 ## License
 

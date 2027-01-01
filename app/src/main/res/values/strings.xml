@@ -22,9 +22,6 @@
     <string name="fee_live_off">App fee slice is idle</string>
     <string name="settings_label">Safety</string>
     <string name="threads_label">Threads: %1$d of %2$d</string>
-    <string name="battery_temp_limit_label">Pause if battery above %1$d°C</string>
-    <string name="cpu_temp_limit_label">Pause if CPU above %1$d°C</string>
-    <string name="thermal_hysteresis_help">Mining resumes after cooling 3°C below the limit. CPU sensors often run 60–80°C while hashing; battery temperature is the pack safety limit.</string>
     <string name="battery_label">Pause below %1$d%% battery when not charging</string>
     <string name="charging_only">Mine only while charging</string>
     <string name="wifi_only">Mine only on Wi-Fi</string>

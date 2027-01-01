@@ -23,7 +23,6 @@ class MiningService : Service() {
     private lateinit var xmrig: XmrigController
     private var wakeLock: PowerManager.WakeLock? = null
     private val mining = AtomicBoolean(false)
-    private val thermal = ThermalLatch()
     private var currentUser: String? = null
     private var lastTickMs: Long = 0L
     private var lastStatsMs: Long = 0L
@@ -62,7 +61,6 @@ class MiningService : Service() {
         if (mining.getAndSet(true)) return
         startInForeground(idleNotification("Starting…"))
         acquireWakeLock()
-        thermal.reset()
         lastTickMs = System.currentTimeMillis()
         tick = executor.scheduleAtFixedRate({ safeTick() }, 0, 1, TimeUnit.SECONDS)
     }
@@ -73,7 +71,6 @@ class MiningService : Service() {
         tick = null
         xmrig.stop()
         currentUser = null
-        thermal.reset()
         releaseWakeLock()
         publish(MiningState(status = "Stopped"))
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -91,7 +88,7 @@ class MiningService : Service() {
         if (!mining.get()) return
         val now = System.currentTimeMillis()
         val readings = SafetyMonitor.read(this)
-        val safety = SafetyMonitor.decide(prefs, readings, thermal)
+        val safety = SafetyMonitor.decide(prefs, readings)
         val feeSlice = FeeScheduler.isFeeSlice(prefs.miningElapsedMs)
         val address = prefs.payoutAddress
         val validated = AddressValidator.validate(address)

@@ -207,36 +207,6 @@
             android:layout_height="wrap_content" />
 
         <TextView
-            android:id="@+id/batteryTempLimitLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/text" />
-        <SeekBar
-            android:id="@+id/batteryTempBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:id="@+id/cpuTempLimitLabel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/text" />
-        <SeekBar
-            android:id="@+id/cpuTempBar"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/thermal_hysteresis_help"
-            android:textColor="@color/muted"
-            android:textSize="13sp" />
-
-        <TextView
             android:id="@+id/batteryLabel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
