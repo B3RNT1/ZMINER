@@ -55,7 +55,9 @@ No trackers, no analytics, no other network calls. XMRig's local HTTP API stays 
 2. Verify it (see below).
 3. On the phone, allow installs from the browser or file manager you used, then open the APK.
 
-A debug APK is also produced by CI on every pull request.
+Google Play Protect will warn on sideloaded APKs. That is expected for an app that is not on Google Play. Choose to install anyway after you have verified the APK.
+
+A debug APK is also produced by CI on every pull request. Debug builds are signed with the committed debug-only keystore in `keystore/`, so a newer debug APK updates an existing debug install in place. Release APKs use a separate release key. Switching between debug and release builds requires uninstalling the installed build first, because those APKs are signed with different keys. An older CI debug APK signed with a one-off key must also be uninstalled once before the stable debug key can take over.
 
 ## Build from source
 
@@ -68,7 +70,7 @@ export ANDROID_HOME="$HOME/Android/Sdk"   # or your SDK path
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-The debug APK is `app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Debug builds use the committed keystore `keystore/zminer-debug.keystore`. That key is public and marked debug-only. It is not a release key.
 
 Release signing reads these environment variables when they are set:
 
@@ -81,7 +83,7 @@ Release signing reads these environment variables when they are set:
 ./gradlew assembleRelease
 ```
 
-Never commit a keystore.
+Never commit a release keystore. Do not sign a release APK with the debug keystore.
 
 ### What the native build does
 
@@ -101,7 +103,7 @@ Transparency is the point. A closed fee-skimming miner APK burned people; this p
 3. Rebuild from the same git tag on a clean machine with the pinned NDK.
 4. Compare:
    - `sha256sum` of the release APK
-   - `apksigner verify --print-certs` (certificate fingerprint)
+   - `apksigner verify --print-certs` (certificate fingerprint). Debug CI APKs should match the committed debug certificate SHA-256 `CD:17:B2:F7:7B:88:2C:3D:A0:BF:C5:7A:15:E5:C2:5B:FF:8B:08:C5:7C:61:7A:87:F5:ED:24:60:01:BD:86:B8`. Release APKs must not use that debug certificate.
    - the packaged `libxmrig.so` hashes for each ABI
 
 ```bash

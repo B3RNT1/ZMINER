@@ -20,6 +20,12 @@ android {
     }
 
     signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/zminer-debug.keystore")
+            storePassword = "zminer-debug"
+            keyAlias = "zminer-debug"
+            keyPassword = "zminer-debug"
+        }
         create("release") {
             val storePath = System.getenv("ZMINER_KEYSTORE")
             if (!storePath.isNullOrBlank()) {
@@ -46,6 +52,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

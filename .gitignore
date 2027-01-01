@@ -20,10 +20,12 @@ app/src/main/jniLibs/**/*.so
 native/work/
 native/out/
 
-# Signing material — never commit
+# Release signing material — never commit
 *.jks
 *.keystore
 keystore.properties
+# Public debug-only keystore so CI debug APKs share one signature
+!keystore/zminer-debug.keystore
 
 # OS
 .DS_Store
