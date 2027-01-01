@@ -1,4 +1,4 @@
-ZMINER mines RandomX on the ZKas Pool from your phone. Paste a zkas: or Monero address, tap Start, and leave it running.
+$ZKAS MINER mines RandomX on the ZKas Pool from your phone. Paste a zkas: or Monero address, tap Start, and leave it running.
 
 A zkas: address is paid in shielded ZKAS. A Monero address is paid in XMR.
 

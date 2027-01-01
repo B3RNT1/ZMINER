@@ -5,7 +5,7 @@ package info.zkas.zminer
  * asks the user to agree again.
  */
 object LiabilityRelease {
-    const val VERSION = 1
+    const val VERSION = 2
 
     fun isAccepted(storedVersion: Int): Boolean = storedVersion == VERSION
 }

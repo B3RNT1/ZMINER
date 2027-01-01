@@ -1,10 +1,10 @@
-# ZMINER
+# $ZKAS MINER
 
 One-tap Android miner for the [ZKas Pool](https://mining-pool.zkas.info/#randomx) RandomX mode. Paste a payout address, tap Start, and the phone CPU mines `rx/0`. A `zkas:` address is paid in shielded ZKAS. A Monero address starting with `4` or `8` is paid in XMR.
 
 This replaces the long Termux setup people use today (install packages, clone XMRig, patch donate, compile, wake-lock, then run a long command line).
 
-ZMINER is **not** on Google Play. Play bans on-device mining. Install a signed APK from [GitHub Releases](https://github.com/B3RNT1/ZMINER/releases) and verify it.
+$ZKAS MINER is **not** on Google Play. Play bans on-device mining. Install a signed APK from [GitHub Releases](https://github.com/B3RNT1/ZMINER/releases) and verify it. The GitHub repository stays `B3RNT1/ZMINER`, and the Android application id stays `info.zkas.zminer`, so an installed build can update in place.
 
 ## Fees
 
@@ -12,7 +12,7 @@ Two fees apply. Both are disclosed in the app.
 
 | Fee | Amount | Who takes it | How it works |
 | --- | --- | --- | --- |
-| App developer fee | **0.5%, always on** | ZMINER | Every 200 minutes of mining time, the app mines **1 minute** to `FEE_ADDRESS` on the same pool, then switches back to your address. Same idea as XMRig donate, written in plain code. There is no off switch. |
+| App developer fee | **0.5%, always on** | $ZKAS MINER | Every 200 minutes of mining time, the app mines **1 minute** to `FEE_ADDRESS` on the same pool, then switches back to your address. Same idea as XMRig donate, written in plain code. There is no off switch. |
 | Pool fee | **1%** | ZKas Pool | Taken by the pool when it splits a found block. Separate from the app fee. |
 
 The fee address lives in one constant:
@@ -33,11 +33,11 @@ The full text is in [LIABILITY.md](LIABILITY.md).
 
 Mining runs your CPU at full load for long periods. It makes phones hot, drains the battery, and can wear out or swell the battery or damage the device over time. There are no automatic temperature cutoffs. Watch the temperature readouts, use fewer threads, remove the case, and add airflow.
 
-Do not mine on a phone you depend on, and never leave a hot or swelling phone charging unattended. You use ZMINER at your own risk. It is provided as is with no warranty, as stated in GPL-3.0. The developer is not responsible for damage to devices or property, or for lost earnings or data. Mining may void your phone warranty.
+Do not mine on a phone you depend on, and never leave a hot or swelling phone charging unattended. You use $ZKAS MINER at your own risk. It is provided as is with no warranty, as stated in GPL-3.0. The developer is not responsible for damage to devices or property, or for lost earnings or data. Mining may void your phone warranty.
 
 Pool payouts depend on the pool finding blocks and are not guaranteed. Check your local laws and taxes.
 
-By tapping I Agree, you voluntarily assume all risks of using ZMINER and release, waive and discharge the developer and contributors from any and all claims, liability or damages arising from its use, including damage to your device, battery, property, lost earnings or data, to the fullest extent permitted by law.
+By tapping I Agree, you voluntarily assume all risks of using $ZKAS MINER and release, waive and discharge the developer and contributors from any and all claims, liability or damages arising from its use, including damage to your device, battery, property, lost earnings or data, to the fullest extent permitted by law.
 
 XMRig is built from upstream source with **XMRig's own donate level set to 0**. The 0.5% above is the only app fee.
 
@@ -162,4 +162,4 @@ GPL-3.0-or-later. XMRig is GPL-3.0; this app bundles an XMRig binary built from 
 
 - Phone mining is slow next to a desktop. RandomX wants a lot of RAM; low-RAM phones fall back to XMRig light mode.
 - The pool is small, so blocks (and payouts) arrive in lumps.
-- Android may still kill background work if battery optimization is aggressive. The persistent notification and wake lock are there to keep mining alive; disable battery optimization for ZMINER if the phone still stops it.
+- Android may still kill background work if battery optimization is aggressive. The persistent notification and wake lock are there to keep mining alive; disable battery optimization for $ZKAS MINER if the phone still stops it.
