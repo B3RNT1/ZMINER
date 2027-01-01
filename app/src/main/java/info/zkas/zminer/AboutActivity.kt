@@ -16,6 +16,7 @@ class AboutActivity : AppCompatActivity() {
             PoolConfig.STRATUM_URL,
             PoolConfig.SITE_URL,
         )
-        findViewById<TextView>(R.id.aboutDisclaimer).text = getString(R.string.disclaimer_body)
+        findViewById<TextView>(R.id.aboutDisclaimer).text =
+            getString(R.string.disclaimer_body) + "\n\n" + getString(R.string.liability_release)
     }
 }

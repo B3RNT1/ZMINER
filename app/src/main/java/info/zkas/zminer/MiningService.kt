@@ -99,6 +99,12 @@ class MiningService : Service() {
         val address = prefs.payoutAddress
         val validated = AddressValidator.validate(address)
 
+        if (!prefs.disclosuresAccepted()) {
+            pauseMiner("Accept the fees and liability release before mining")
+            publish(state(false, true, feeSlice, "Accept the fees and liability release before mining", readings))
+            return
+        }
+
         if (validated == null) {
             pauseMiner("Enter a valid zkas: or Monero address")
             publish(state(false, true, feeSlice, "Enter a valid payout address", readings))

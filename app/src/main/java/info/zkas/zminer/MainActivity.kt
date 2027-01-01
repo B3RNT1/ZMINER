@@ -37,6 +37,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var minerLog: TextView
     private lateinit var feeLive: TextView
     private var uiRunning = false
+    private var feeDialogShowing = false
     private val handler = Handler(Looper.getMainLooper())
     private val tempRefresh = object : Runnable {
         override fun run() {
@@ -71,7 +72,6 @@ class MainActivity : AppCompatActivity() {
         cpuTempSource.setOnClickListener {
             startActivity(Intent(this, ThermalActivity::class.java))
         }
-        if (!prefs.disclosuresAccepted()) showAcceptDialog()
         requestNotificationPermission()
     }
 
@@ -85,6 +85,7 @@ class MainActivity : AppCompatActivity() {
         }
         render(MiningService.latest)
         handler.post(tempRefresh)
+        promptDisclosures()
     }
 
     override fun onStop() {
@@ -175,7 +176,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (!prefs.disclosuresAccepted()) {
-            showAcceptDialog()
+            promptDisclosures()
             return
         }
         val result = AddressValidator.validate(prefs.payoutAddress)
@@ -227,7 +228,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showAcceptDialog() {
+    private fun promptDisclosures() {
+        if (!prefs.feeAcknowledged) {
+            showFeeDialog()
+            return
+        }
+        if (!prefs.liabilityAccepted()) {
+            startActivity(Intent(this, LiabilityActivity::class.java))
+        }
+    }
+
+    private fun showFeeDialog() {
+        if (feeDialogShowing) return
+        feeDialogShowing = true
         val view = layoutInflater.inflate(R.layout.dialog_accept, null)
         view.findViewById<TextView>(R.id.acceptFees).text = getString(
             R.string.fee_dialog_body,
@@ -242,9 +255,11 @@ class MainActivity : AppCompatActivity() {
             .setCancelable(false)
             .setPositiveButton(R.string.fee_dialog_ack) { _, _ ->
                 prefs.feeAcknowledged = true
-                prefs.riskAcknowledged = true
+                feeDialogShowing = false
+                promptDisclosures()
             }
             .create()
+        dialog.setOnDismissListener { feeDialogShowing = false }
         dialog.setOnShowListener {
             val accept = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             accept.isEnabled = check.isChecked

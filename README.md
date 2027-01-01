@@ -25,15 +25,19 @@ const val FEE_ADDRESS =
 
 If `FEE_ADDRESS` ever fails the same checksum check as a user payout address, the fee minute pauses. The app never mines the fee slice to an invalid address.
 
-On first launch you must tick a box accepting the fees and the risk disclaimer before mining. The main screen always shows `App fee: 0.5%, always on` and says when the fee slice is running. About repeats the fees and the disclaimer.
+On first launch you must tick a box accepting the fees, then agree on the Release of Liability and Assumption of Risk screen, before mining. The main screen always shows `App fee: 0.5%, always on` and says when the fee slice is running. About repeats the fees and the liability text. If the liability text changes, the app asks you to agree again.
 
-## Disclaimer
+## Release of Liability and Assumption of Risk
+
+The full text is in [LIABILITY.md](LIABILITY.md).
 
 Mining runs your CPU at full load for long periods. It makes phones hot, drains the battery, and can wear out or swell the battery or damage the device over time. There are no automatic temperature cutoffs. Watch the temperature readouts, use fewer threads, remove the case, and add airflow.
 
 Do not mine on a phone you depend on, and never leave a hot or swelling phone charging unattended. You use ZMINER at your own risk. It is provided as is with no warranty, as stated in GPL-3.0. The developer is not responsible for damage to devices or property, or for lost earnings or data. Mining may void your phone warranty.
 
 Pool payouts depend on the pool finding blocks and are not guaranteed. Check your local laws and taxes.
+
+By tapping I Agree, you voluntarily assume all risks of using ZMINER and release, waive and discharge the developer and contributors from any and all claims, liability or damages arising from its use, including damage to your device, battery, property, lost earnings or data, to the fullest extent permitted by law.
 
 XMRig is built from upstream source with **XMRig's own donate level set to 0**. The 0.5% above is the only app fee.
 
@@ -148,6 +152,7 @@ They cover:
 - XMRig hashrate and accepted-share parsing from the HTTP summary and miner log
 - that accepted shares stay counted across XMRig restarts
 - CPU thermal-zone selection, millidegree conversion, and averaging of CPU core zones
+- that only the current liability-release version counts as accepted
 
 ## License
 
